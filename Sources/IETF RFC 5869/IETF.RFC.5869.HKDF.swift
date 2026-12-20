@@ -46,3 +46,11 @@ extension IETF.RFC.`5869`.HKDF {
         expand(extract(salt: salt, keyingMaterial: keyingMaterial), info: info, length: length)
     }
 }
+
+extension IETF.RFC.`5869`.HKDF {
+
+    public static let sha1 = IETF.RFC.`5869`.HKDF(.sha1)
+    public static let sha256 = IETF.RFC.`5869`.HKDF(.sha256)
+    public static let sha384 = IETF.RFC.`5869`.HKDF(.sha384)
+    public static let sha512 = IETF.RFC.`5869`.HKDF(.sha512)
+}
