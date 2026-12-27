@@ -19,17 +19,17 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
         length: Cardinal,
         pseudorandomKey: String,
         output: String
-    ) {
+    ) throws {
         let hkdf = IETF.RFC.`5869`.HKDF(hash)
         let prk = hkdf.extract(salt: hex(salt), keyingMaterial: hex(keyingMaterial))
         #expect(prk == hex(pseudorandomKey))
-        #expect(hkdf.expand(prk, info: hex(info), length: length) == hex(output))
-        #expect(hkdf.key(salt: hex(salt), keyingMaterial: hex(keyingMaterial), info: hex(info), length: length) == hex(output))
+        #expect(try hkdf.expand(prk, info: hex(info), length: length) == hex(output))
+        #expect(try hkdf.key(salt: hex(salt), keyingMaterial: hex(keyingMaterial), info: hex(info), length: length) == hex(output))
     }
 
     @Test
-    func `A.1 basic test case with SHA-256`() {
-        check(
+    func `A.1 basic test case with SHA-256`() throws {
+        try check(
             .sha256,
             keyingMaterial: "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
             salt: "000102030405060708090a0b0c",
@@ -41,8 +41,8 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `A.2 test with SHA-256 and longer inputs and outputs`() {
-        check(
+    func `A.2 test with SHA-256 and longer inputs and outputs`() throws {
+        try check(
             .sha256,
             keyingMaterial: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
                 + "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
@@ -62,8 +62,8 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `A.3 test with SHA-256 and zero-length salt and info`() {
-        check(
+    func `A.3 test with SHA-256 and zero-length salt and info`() throws {
+        try check(
             .sha256,
             keyingMaterial: "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
             salt: "",
@@ -75,8 +75,8 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `A.4 basic test case with SHA-1`() {
-        check(
+    func `A.4 basic test case with SHA-1`() throws {
+        try check(
             .sha1,
             keyingMaterial: "0b0b0b0b0b0b0b0b0b0b0b",
             salt: "000102030405060708090a0b0c",
@@ -88,8 +88,8 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `A.5 test with SHA-1 and longer inputs and outputs`() {
-        check(
+    func `A.5 test with SHA-1 and longer inputs and outputs`() throws {
+        try check(
             .sha1,
             keyingMaterial: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
                 + "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
@@ -109,8 +109,8 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `A.6 test with SHA-1 and zero-length salt and info`() {
-        check(
+    func `A.6 test with SHA-1 and zero-length salt and info`() throws {
+        try check(
             .sha1,
             keyingMaterial: "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
             salt: "",
@@ -122,8 +122,8 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `A.7 test with SHA-1, salt not provided and zero-length info`() {
-        check(
+    func `A.7 test with SHA-1, salt not provided and zero-length info`() throws {
+        try check(
             .sha1,
             keyingMaterial: "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
             salt: "0000000000000000000000000000000000000000",
@@ -135,12 +135,46 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
     }
 
     @Test
-    func `expand gives the maximum length and every shorter prefix`() {
+    func `expand gives the maximum length and every shorter prefix`() throws {
         let hkdf = IETF.RFC.`5869`.HKDF(.sha256)
         let prk = hkdf.extract(salt: [], keyingMaterial: [1, 2, 3])
-        let longest = hkdf.expand(prk, info: [], length: Cardinal(UInt(hkdf.maximumLength)))
+        let longest = try hkdf.expand(prk, info: [], length: Cardinal(UInt(hkdf.maximumLength)))
         #expect(longest.count == 255 * 32)
-        #expect(hkdf.expand(prk, info: [], length: 0) == [])
-        #expect(hkdf.expand(prk, info: [], length: 33) == Array(longest.prefix(33)))
+        #expect(try hkdf.expand(prk, info: [], length: 0) == [])
+        #expect(try hkdf.expand(prk, info: [], length: 33) == Array(longest.prefix(33)))
+    }
+}
+
+extension `IETF.RFC.5869.HKDF Tests`.Test {
+    @Suite struct `Edge Case` {}
+}
+
+extension `IETF.RFC.5869.HKDF Tests`.Test.`Edge Case` {
+
+    @Test
+    func `an output longer than 255 blocks is refused`() {
+        let hkdf = IETF.RFC.`5869`.HKDF(.sha256)
+        #expect(hkdf.maximumLength == 8160)
+        for length in [Cardinal(UInt(8161)), .max] {
+            #expect(throws: IETF.RFC.`5869`.Error.length(length)) { try hkdf.expand([1], info: [], length: length) }
+            #expect(throws: IETF.RFC.`5869`.Error.length(length)) {
+                try hkdf.key(salt: [], keyingMaterial: [1], info: [], length: length)
+            }
+        }
+    }
+
+    @Test
+    func `the longest output of a hash with a very long output is the longest array`() throws {
+        let longest = Cardinal(UInt(Int.max))
+        let hash = try IETF.RFC.`2104`.Hash(blockLength: longest, outputLength: longest) { $0 }
+        #expect(IETF.RFC.`5869`.HKDF(hash).maximumLength == .max)
+    }
+
+    @Test(arguments: [0, 16])
+    func `a hash that gives fewer bytes than it states is refused`(count: Int) throws {
+        let hash = try IETF.RFC.`2104`.Hash(blockLength: 64, outputLength: 32) { _ in [UInt8](repeating: 0, count: count) }
+        #expect(throws: IETF.RFC.`5869`.Error.hashOutputLength(count)) {
+            try IETF.RFC.`5869`.HKDF(hash).expand([1], info: [], length: 32)
+        }
     }
 }

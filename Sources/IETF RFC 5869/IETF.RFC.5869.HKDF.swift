@@ -13,37 +13,49 @@ extension IETF.RFC.`5869` {
 extension IETF.RFC.`5869`.HKDF {
 
     public var maximumLength: Int {
-        255 * hmac.hash.outputLength
+        let length = hmac.hash.outputLength.multipliedReportingOverflow(by: 255)
+        return length.overflow ? .max : length.partialValue
     }
 
     public func extract(salt: [UInt8], keyingMaterial: [UInt8]) -> [UInt8] {
         hmac.code(for: keyingMaterial, key: salt)
     }
 
-    public func expand(_ pseudorandomKey: [UInt8], info: [UInt8], length: Cardinal) -> [UInt8] {
-        let length = Int(bitPattern: length)
-        precondition(length <= maximumLength)
+    public func expand(
+        _ pseudorandomKey: [UInt8],
+        info: [UInt8],
+        length: Cardinal
+    ) throws(IETF.RFC.`5869`.Error) -> [UInt8] {
+        guard let wanted = Int(exactly: length), wanted <= maximumLength else { throw .length(length) }
         var output: [UInt8] = []
-        output.reserveCapacity(length + hmac.hash.outputLength)
+        output.reserveCapacity(wanted)
         var block: [UInt8] = []
         var input: [UInt8] = []
-        input.reserveCapacity(hmac.hash.outputLength + info.count + 1)
+        input.reserveCapacity(Int(clamping: UInt(clamping: hmac.hash.outputLength) &+ UInt(info.count) &+ 1))
         var counter: UInt8 = 1
-        while output.count < length {
+        var missing = wanted
+        while missing > 0 {
             input.removeAll(keepingCapacity: true)
             input += block
             input += info
             input.append(counter)
             block = hmac.code(for: input, key: pseudorandomKey)
-            output += block
+            guard block.count == hmac.hash.outputLength else { throw .hashOutputLength(block.count) }
+            let part = block.prefix(missing)
+            output += part
+            missing -= part.count
             counter &+= 1
         }
-        output.removeLast(output.count - length)
         return output
     }
 
-    public func key(salt: [UInt8], keyingMaterial: [UInt8], info: [UInt8], length: Cardinal) -> [UInt8] {
-        expand(extract(salt: salt, keyingMaterial: keyingMaterial), info: info, length: length)
+    public func key(
+        salt: [UInt8],
+        keyingMaterial: [UInt8],
+        info: [UInt8],
+        length: Cardinal
+    ) throws(IETF.RFC.`5869`.Error) -> [UInt8] {
+        try expand(extract(salt: salt, keyingMaterial: keyingMaterial), info: info, length: length)
     }
 }
 

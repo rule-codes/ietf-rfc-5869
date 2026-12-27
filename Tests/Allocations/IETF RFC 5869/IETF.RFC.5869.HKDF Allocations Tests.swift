@@ -21,23 +21,27 @@
         @Test
         func `HKDF expand makes one HMAC code for a block of output`() {
             Self.record("IETF.RFC.`5869`.HKDF.expand(_:info:length:)", expected: 5) {
-                Benchmark.consume(
-                    IETF.RFC.`5869`.HKDF.sha256.expand(Self.pseudorandomKey, info: Self.info, length: 32)
-                )
+                do throws(IETF.RFC.`5869`.Error) {
+                    Benchmark.consume(
+                        try IETF.RFC.`5869`.HKDF.sha256.expand(Self.pseudorandomKey, info: Self.info, length: 32)
+                    )
+                } catch {}
             }
         }
 
         @Test
         func `HKDF key extracts then expands`() {
             Self.record("IETF.RFC.`5869`.HKDF.key(salt:keyingMaterial:info:length:)", expected: 8) {
-                Benchmark.consume(
-                    IETF.RFC.`5869`.HKDF.sha256.key(
-                        salt: Self.salt,
-                        keyingMaterial: Self.material,
-                        info: Self.info,
-                        length: 32
+                do throws(IETF.RFC.`5869`.Error) {
+                    Benchmark.consume(
+                        try IETF.RFC.`5869`.HKDF.sha256.key(
+                            salt: Self.salt,
+                            keyingMaterial: Self.material,
+                            info: Self.info,
+                            length: 32
+                        )
                     )
-                )
+                } catch {}
             }
         }
     }
