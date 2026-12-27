@@ -1,3 +1,5 @@
+internal import CPU
+
 extension IETF.RFC.`5869` {
 
     @frozen public struct HKDF {
@@ -18,7 +20,8 @@ extension IETF.RFC.`5869`.HKDF {
     }
 
     public func extract(salt: [UInt8], keyingMaterial: [UInt8]) -> [UInt8] {
-        hmac.code(for: keyingMaterial, key: salt)
+        CPU.Secret.mark(keyingMaterial.span.bytes)
+        return hmac.code(for: keyingMaterial, key: salt)
     }
 
     public func expand(
@@ -26,6 +29,7 @@ extension IETF.RFC.`5869`.HKDF {
         info: [UInt8],
         length: Cardinal
     ) throws(IETF.RFC.`5869`.Error) -> [UInt8] {
+        CPU.Secret.mark(pseudorandomKey.span.bytes)
         guard let wanted = Int(exactly: length), wanted <= maximumLength else { throw .length(length) }
         var output: [UInt8] = []
         output.reserveCapacity(wanted)
@@ -40,6 +44,7 @@ extension IETF.RFC.`5869`.HKDF {
             input += info
             input.append(counter)
             block = hmac.code(for: input, key: pseudorandomKey)
+            CPU.Secret.mark(block.span.bytes)
             guard block.count == hmac.hash.outputLength else { throw .hashOutputLength(block.count) }
             let part = block.prefix(missing)
             output += part
@@ -55,7 +60,8 @@ extension IETF.RFC.`5869`.HKDF {
         info: [UInt8],
         length: Cardinal
     ) throws(IETF.RFC.`5869`.Error) -> [UInt8] {
-        try expand(extract(salt: salt, keyingMaterial: keyingMaterial), info: info, length: length)
+        CPU.Secret.mark(keyingMaterial.span.bytes)
+        return try expand(extract(salt: salt, keyingMaterial: keyingMaterial), info: info, length: length)
     }
 }
 

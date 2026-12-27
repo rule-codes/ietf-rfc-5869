@@ -17,6 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
     ],
     targets: [
         .target(
@@ -24,6 +25,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "IETF RFC 2104", package: "ietf-rfc-2104"),
+                .product(name: "CPU", package: "cpu"),
             ]
         ),
         .testTarget(
