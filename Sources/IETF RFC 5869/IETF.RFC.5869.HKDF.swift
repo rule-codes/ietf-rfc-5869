@@ -35,6 +35,10 @@ extension IETF.RFC.`5869`.HKDF {
         output.reserveCapacity(wanted)
         var block: [UInt8] = []
         var input: [UInt8] = []
+        defer {
+            CPU.Secret.wipe(&block)
+            CPU.Secret.wipe(&input)
+        }
         input.reserveCapacity(Int(clamping: UInt(clamping: hmac.hash.outputLength) &+ UInt(info.count) &+ 1))
         var counter: UInt8 = 1
         var missing = wanted
@@ -43,12 +47,12 @@ extension IETF.RFC.`5869`.HKDF {
             input += block
             input += info
             input.append(counter)
+            CPU.Secret.wipe(&block)
             block = hmac.code(for: input, key: pseudorandomKey)
             CPU.Secret.mark(block.span.bytes)
             guard block.count == hmac.hash.outputLength else { throw .hashOutputLength(block.count) }
-            let part = block.prefix(missing)
-            output += part
-            missing -= part.count
+            output += block.prefix(missing)
+            missing -= min(missing, block.count)
             counter &+= 1
         }
         return output
@@ -61,7 +65,9 @@ extension IETF.RFC.`5869`.HKDF {
         length: Cardinal
     ) throws(IETF.RFC.`5869`.Error) -> [UInt8] {
         CPU.Secret.mark(keyingMaterial.span.bytes)
-        return try expand(extract(salt: salt, keyingMaterial: keyingMaterial), info: info, length: length)
+        var pseudorandomKey = extract(salt: salt, keyingMaterial: keyingMaterial)
+        defer { CPU.Secret.wipe(&pseudorandomKey) }
+        return try expand(pseudorandomKey, info: info, length: length)
     }
 }
 
