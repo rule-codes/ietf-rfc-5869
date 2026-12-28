@@ -181,33 +181,39 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
 
-    static func check(_ test: Wycheproof.Test, with hkdf: IETF.RFC.`5869`.HKDF) {
-        let derived = try? hkdf.key(
-            salt: hex(test.salt),
-            keyingMaterial: hex(test.keyingMaterial),
-            info: hex(test.info),
-            length: Cardinal(test.size)
-        )
-        #expect(derived == (test.result == .valid ? hex(test.output) : nil))
+    static func check(_ test: Wycheproof.Test, with hkdf: IETF.RFC.`5869`.HKDF) throws {
+        func derived() throws(IETF.RFC.`5869`.Error) -> [UInt8] {
+            try hkdf.key(
+                salt: hex(test.salt),
+                keyingMaterial: hex(test.keyingMaterial),
+                info: hex(test.info),
+                length: Cardinal(test.size)
+            )
+        }
+        if test.result == .valid {
+            #expect(try derived() == hex(test.output))
+        } else {
+            #expect(throws: IETF.RFC.`5869`.Error.self) { try derived() }
+        }
     }
 
     @Test(arguments: Wycheproof.sha1)
-    func `Wycheproof HKDF-SHA-1 vectors`(_ test: Wycheproof.Test) {
-        Self.check(test, with: .sha1)
+    func `Wycheproof HKDF-SHA-1 vectors`(_ test: Wycheproof.Test) throws {
+        try Self.check(test, with: .sha1)
     }
 
     @Test(arguments: Wycheproof.sha256)
-    func `Wycheproof HKDF-SHA-256 vectors`(_ test: Wycheproof.Test) {
-        Self.check(test, with: .sha256)
+    func `Wycheproof HKDF-SHA-256 vectors`(_ test: Wycheproof.Test) throws {
+        try Self.check(test, with: .sha256)
     }
 
     @Test(arguments: Wycheproof.sha384)
-    func `Wycheproof HKDF-SHA-384 vectors`(_ test: Wycheproof.Test) {
-        Self.check(test, with: .sha384)
+    func `Wycheproof HKDF-SHA-384 vectors`(_ test: Wycheproof.Test) throws {
+        try Self.check(test, with: .sha384)
     }
 
     @Test(arguments: Wycheproof.sha512)
-    func `Wycheproof HKDF-SHA-512 vectors`(_ test: Wycheproof.Test) {
-        Self.check(test, with: .sha512)
+    func `Wycheproof HKDF-SHA-512 vectors`(_ test: Wycheproof.Test) throws {
+        try Self.check(test, with: .sha512)
     }
 }
