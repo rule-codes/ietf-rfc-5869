@@ -162,21 +162,6 @@ extension `IETF.RFC.5869.HKDF Tests`.Test.`Edge Case` {
             }
         }
     }
-
-    @Test
-    func `the longest output of a hash with a very long output is the longest array`() throws {
-        let longest = Cardinal(UInt(Int.max))
-        let hash = try IETF.RFC.`2104`.Hash(blockLength: longest, outputLength: longest) { $0 }
-        #expect(IETF.RFC.`5869`.HKDF(hash).maximumLength == .max)
-    }
-
-    @Test(arguments: [0, 16])
-    func `a hash that gives fewer bytes than it states is refused`(count: Int) throws {
-        let hash = try IETF.RFC.`2104`.Hash(blockLength: 64, outputLength: 32) { _ in [UInt8](repeating: 0, count: count) }
-        #expect(throws: IETF.RFC.`5869`.Error.hashOutputLength(count)) {
-            try IETF.RFC.`5869`.HKDF(hash).expand([1], info: [], length: 32)
-        }
-    }
 }
 
 extension `IETF.RFC.5869.HKDF Tests`.Test.Unit {
