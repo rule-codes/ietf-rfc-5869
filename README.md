@@ -8,6 +8,8 @@ Class: standard.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
+Besides its own tests, this package is covered by the public test data of ACVP and Wycheproof.
+
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-5869", branch: "main")`
@@ -36,3 +38,7 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 - `IETF.RFC.5869` (enum)
 - `IETF.RFC.5869.Error` (enum)
 - `IETF.RFC.5869.HKDF` (struct)
+
+## Notice
+
+The notices of third-party material are in [NOTICE.md](NOTICE.md).
